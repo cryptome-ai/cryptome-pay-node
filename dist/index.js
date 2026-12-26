@@ -36,8 +36,6 @@ __export(index_exports, {
   ErrorCode: () => ErrorCode,
   PRODUCTION_URL: () => PRODUCTION_URL,
   PaymentStatus: () => PaymentStatus,
-  SANDBOX_URL: () => SANDBOX_URL,
-  STAGING_URL: () => STAGING_URL,
   VERSION: () => VERSION,
   default: () => CryptomePay
 });
@@ -47,8 +45,6 @@ var https = __toESM(require("https"));
 var http = __toESM(require("http"));
 var VERSION = "1.0.0";
 var PRODUCTION_URL = "https://api.cryptomepay.com/api/v1";
-var SANDBOX_URL = "https://sandbox.cryptomepay.com/api/v1";
-var STAGING_URL = "https://staging.cryptomepay.com/api/v1";
 var ChainType = /* @__PURE__ */ ((ChainType2) => {
   ChainType2["TRC20"] = "TRC20";
   ChainType2["BSC"] = "BSC";
@@ -112,20 +108,11 @@ var CryptomePay = class {
     this.baseUrl = (config.baseUrl || PRODUCTION_URL).replace(/\/$/, "");
     this.timeout = config.timeout || 3e4;
   }
-  /** Switch to sandbox environment */
-  useSandbox() {
-    this.baseUrl = SANDBOX_URL;
-    return this;
-  }
-  /** Switch to production environment */
-  useProduction() {
-    this.baseUrl = PRODUCTION_URL;
-    return this;
-  }
   /**
    * Create a new payment order
    */
   async createPayment(params) {
+    if (!["USDT", "USD", "CNY"].includes(params.currency)) throw new TypeError("currency must be USDT, USD or CNY");
     const timestamp = Math.floor(Date.now() / 1e3).toString();
     const nonce = this.generateNonce();
     const signParams = {
@@ -133,6 +120,7 @@ var CryptomePay = class {
       timestamp,
       nonce,
       order_id: params.orderId,
+      currency: params.currency,
       amount: params.amount.toFixed(2),
       notify_url: params.notifyUrl
     };
@@ -145,9 +133,10 @@ var CryptomePay = class {
     const signature = this.generateSignature(signParams);
     const body = {
       api_key: this.apiKey,
-      timestamp,
+      timestamp: Number(timestamp),
       nonce,
       order_id: params.orderId,
+      currency: params.currency,
       amount: params.amount,
       notify_url: params.notifyUrl,
       signature
@@ -213,6 +202,8 @@ var CryptomePay = class {
       status: String(payload.status),
       timestamp: String(payload.timestamp)
     };
+    if (payload.currency) params.currency = payload.currency;
+    if (payload.isTest !== void 0) params.is_test = String(payload.isTest);
     if (payload.chainName) {
       params.chain_name = payload.chainName;
     }
@@ -329,6 +320,12 @@ var CryptomePay = class {
         tradeId: response.data.trade_id,
         orderId: response.data.order_id,
         amount: response.data.amount,
+        currency: response.data.currency,
+        isTest: response.data.is_test ?? false,
+        fxRate: response.data.fx_rate,
+        fxSource: response.data.fx_source,
+        fxLockedAt: response.data.fx_locked_at,
+        pricingMode: response.data.pricing_mode,
         actualAmount: response.data.actual_amount,
         token: response.data.token,
         chainType: response.data.chain_type,
@@ -348,6 +345,12 @@ var CryptomePay = class {
         tradeId: response.data.trade_id,
         orderId: response.data.order_id,
         amount: response.data.amount,
+        currency: response.data.currency,
+        isTest: response.data.is_test ?? false,
+        fxRate: response.data.fx_rate,
+        fxSource: response.data.fx_source,
+        fxLockedAt: response.data.fx_locked_at,
+        pricingMode: response.data.pricing_mode,
         actualAmount: response.data.actual_amount,
         token: response.data.token,
         chainType: response.data.chain_type,
@@ -369,6 +372,12 @@ var CryptomePay = class {
           tradeId: order.trade_id,
           orderId: order.order_id,
           amount: order.amount,
+          currency: order.currency,
+          isTest: order.is_test ?? false,
+          fxRate: order.fx_rate,
+          fxSource: order.fx_source,
+          fxLockedAt: order.fx_locked_at,
+          pricingMode: order.pricing_mode,
           actualAmount: order.actual_amount,
           token: order.token,
           chainType: order.chain_type,
@@ -411,7 +420,5 @@ var CryptomePay = class {
   ErrorCode,
   PRODUCTION_URL,
   PaymentStatus,
-  SANDBOX_URL,
-  STAGING_URL,
   VERSION
 });

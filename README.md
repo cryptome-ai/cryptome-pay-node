@@ -25,6 +25,7 @@ const client = new CryptomePay({
 // Create payment
 const payment = await client.createPayment({
   orderId: `ORDER_${Date.now()}`,
+  currency: 'CNY',
   amount: 100.00,
   notifyUrl: 'https://your-site.com/webhook',
   chainType: 'BSC',
@@ -56,6 +57,7 @@ import { ChainType } from 'cryptomepay';
 
 const payment = await client.createPayment({
   orderId: 'ORDER_001',      // Your unique order ID
+  currency: 'CNY',
   amount: 100.00,            // Amount in CNY
   notifyUrl: 'https://...',  // Webhook URL
   redirectUrl: 'https://...', // Optional: redirect after payment

@@ -2,7 +2,6 @@ import CryptomePay, {
   ChainType,
   PaymentStatus,
   PRODUCTION_URL,
-  SANDBOX_URL,
   WebhookPayload,
 } from '../src';
 
@@ -37,26 +36,12 @@ describe('CryptomePay', () => {
     });
   });
 
-  describe('useSandbox', () => {
-    it('should switch to sandbox URL', () => {
-      client.useSandbox();
-      // @ts-ignore
-      expect(client.baseUrl).toBe(SANDBOX_URL);
-    });
-
-    it('should return this for chaining', () => {
-      const result = client.useSandbox();
-      expect(result).toBe(client);
-    });
-  });
-
-  describe('useProduction', () => {
-    it('should switch to production URL', () => {
-      client.useSandbox();
-      client.useProduction();
-      // @ts-ignore
-      expect(client.baseUrl).toBe(PRODUCTION_URL);
-    });
+  it('rejects missing and unsupported quote currencies before sending a request', async () => {
+    const args = {orderId: 'ORDER_1', amount: 1, notifyUrl: 'https://example.com/webhook'};
+    // @ts-expect-error 验证 JS 调用方省略币种时的行为
+    await expect(client.createPayment(args)).rejects.toThrow(/currency/);
+    // @ts-expect-error 验证未支持的币种
+    await expect(client.createPayment({...args, currency: 'EUR'})).rejects.toThrow(/currency/);
   });
 
   describe('generateSignature', () => {
@@ -74,7 +59,7 @@ describe('CryptomePay', () => {
       const signature2 = client.generateSignature(params);
 
       expect(signature1).toBe(signature2);
-      expect(signature1).toHaveLength(32);
+      expect(signature1).toHaveLength(64);
     });
 
     it('should sort parameters alphabetically', () => {
@@ -117,6 +102,7 @@ describe('CryptomePay', () => {
       const params = {
         trade_id: 'CP123',
         order_id: 'ORDER_001',
+        timestamp: '1700000000', currency: 'USD', is_test: 'true',
         amount: '100.00',
         actual_amount: '15.6250',
         token: '0xabc',
@@ -131,6 +117,7 @@ describe('CryptomePay', () => {
         tradeId: 'CP123',
         orderId: 'ORDER_001',
         amount: 100.00,
+        timestamp: 1700000000, currency: 'USD', isTest: true,
         actualAmount: 15.6250,
         token: '0xabc',
         chainType: 'BSC',
@@ -140,6 +127,7 @@ describe('CryptomePay', () => {
       };
 
       expect(client.verifyWebhookSignature(payload)).toBe(true);
+      expect(client.verifyWebhookSignature({...payload, currency: 'CNY'})).toBe(false);
     });
 
     it('should reject invalid signature', () => {
@@ -147,6 +135,7 @@ describe('CryptomePay', () => {
         tradeId: 'CP123',
         orderId: 'ORDER_001',
         amount: 100.00,
+        timestamp: 1700000000, currency: 'USD', isTest: true,
         actualAmount: 15.6250,
         token: '0xabc',
         chainType: 'BSC',

@@ -14,6 +14,7 @@
  *
  * const payment = await client.createPayment({
  *   orderId: 'ORDER_001',
+ *   currency: 'CNY',
  *   amount: 100.00,
  *   notifyUrl: 'https://example.com/webhook',
  *   chainType: 'BSC'
@@ -85,10 +86,12 @@ export interface CryptomePayConfig {
 }
 
 /** Parameters for creating a payment */
+export type Currency = 'USDT' | 'USD' | 'CNY';
 export interface CreatePaymentParams {
+  currency: Currency;
   /** Your unique order ID */
   orderId: string;
-  /** Payment amount in CNY */
+  /** Payment amount in the specified currency */
   amount: number;
   /** Webhook callback URL */
   notifyUrl: string;
@@ -100,6 +103,12 @@ export interface CreatePaymentParams {
 
 /** Payment data returned from API */
 export interface PaymentData {
+  currency: Currency;
+  isTest: boolean;
+  pricingMode?: 'DIRECT' | 'FIXED' | 'MARKET' | null;
+  fxRate?: number | null;
+  fxSource?: string | null;
+  fxLockedAt?: number | null;
   tradeId: string;
   orderId: string;
   amount: number;
@@ -121,6 +130,12 @@ export interface PaymentResponse {
 
 /** Order data */
 export interface OrderData {
+  currency: Currency;
+  isTest: boolean;
+  pricingMode?: 'DIRECT' | 'FIXED' | 'MARKET' | null;
+  fxRate?: number | null;
+  fxSource?: string | null;
+  fxLockedAt?: number | null;
   tradeId: string;
   orderId: string;
   amount: number;
@@ -169,6 +184,8 @@ export interface OrderListResponse {
 
 /** Webhook payload */
 export interface WebhookPayload {
+  currency?: Currency;
+  isTest?: boolean;
   tradeId: string;
   orderId: string;
   amount: number;
@@ -258,6 +275,7 @@ export default class CryptomePay {
    * Create a new payment order
    */
   async createPayment(params: CreatePaymentParams): Promise<PaymentResponse> {
+    if (!['USDT', 'USD', 'CNY'].includes(params.currency)) throw new TypeError('currency must be USDT, USD or CNY');
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const nonce = this.generateNonce();
 
@@ -266,6 +284,7 @@ export default class CryptomePay {
       timestamp,
       nonce,
       order_id: params.orderId,
+      currency: params.currency,
       amount: params.amount.toFixed(2),
       notify_url: params.notifyUrl,
     };
@@ -281,9 +300,10 @@ export default class CryptomePay {
 
     const body: Record<string, unknown> = {
       api_key: this.apiKey,
-      timestamp,
+      timestamp: Number(timestamp),
       nonce,
       order_id: params.orderId,
+      currency: params.currency,
       amount: params.amount,
       notify_url: params.notifyUrl,
       signature,
@@ -360,6 +380,8 @@ export default class CryptomePay {
       timestamp: String(payload.timestamp),
     };
 
+    if (payload.currency) params.currency = payload.currency;
+    if (payload.isTest !== undefined) params.is_test = String(payload.isTest);
     if (payload.chainName) {
       params.chain_name = payload.chainName;
     }
@@ -510,6 +532,12 @@ export default class CryptomePay {
         tradeId: response.data.trade_id,
         orderId: response.data.order_id,
         amount: response.data.amount,
+        currency: response.data.currency,
+        isTest: response.data.is_test ?? false,
+        fxRate: response.data.fx_rate,
+        fxSource: response.data.fx_source,
+        fxLockedAt: response.data.fx_locked_at,
+        pricingMode: response.data.pricing_mode,
         actualAmount: response.data.actual_amount,
         token: response.data.token,
         chainType: response.data.chain_type,
@@ -530,6 +558,12 @@ export default class CryptomePay {
         tradeId: response.data.trade_id,
         orderId: response.data.order_id,
         amount: response.data.amount,
+        currency: response.data.currency,
+        isTest: response.data.is_test ?? false,
+        fxRate: response.data.fx_rate,
+        fxSource: response.data.fx_source,
+        fxLockedAt: response.data.fx_locked_at,
+        pricingMode: response.data.pricing_mode,
         actualAmount: response.data.actual_amount,
         token: response.data.token,
         chainType: response.data.chain_type,
@@ -552,6 +586,12 @@ export default class CryptomePay {
           tradeId: order.trade_id,
           orderId: order.order_id,
           amount: order.amount,
+          currency: order.currency,
+          isTest: order.is_test ?? false,
+          fxRate: order.fx_rate,
+          fxSource: order.fx_source,
+          fxLockedAt: order.fx_locked_at,
+          pricingMode: order.pricing_mode,
           actualAmount: order.actual_amount,
           token: order.token,
           chainType: order.chain_type,

@@ -14,6 +14,7 @@
  *
  * const payment = await client.createPayment({
  *   orderId: 'ORDER_001',
+ *   currency: 'CNY',
  *   amount: 100.00,
  *   notifyUrl: 'https://example.com/webhook',
  *   chainType: 'BSC'
@@ -24,10 +25,8 @@
  */
 /** SDK Version */
 declare const VERSION = "1.0.0";
-/** Environment URLs */
+/** API Base URL */
 declare const PRODUCTION_URL = "https://api.cryptomepay.com/api/v1";
-declare const SANDBOX_URL = "https://sandbox.cryptomepay.com/api/v1";
-declare const STAGING_URL = "https://staging.cryptomepay.com/api/v1";
 /** Supported chain types */
 declare enum ChainType {
     TRC20 = "TRC20",
@@ -76,10 +75,12 @@ interface CryptomePayConfig {
     timeout?: number;
 }
 /** Parameters for creating a payment */
+type Currency = 'USDT' | 'USD' | 'CNY';
 interface CreatePaymentParams {
+    currency: Currency;
     /** Your unique order ID */
     orderId: string;
-    /** Payment amount in CNY */
+    /** Payment amount in the specified currency */
     amount: number;
     /** Webhook callback URL */
     notifyUrl: string;
@@ -90,6 +91,12 @@ interface CreatePaymentParams {
 }
 /** Payment data returned from API */
 interface PaymentData {
+    currency: Currency;
+    isTest: boolean;
+    pricingMode?: 'DIRECT' | 'FIXED' | 'MARKET' | null;
+    fxRate?: number | null;
+    fxSource?: string | null;
+    fxLockedAt?: number | null;
     tradeId: string;
     orderId: string;
     amount: number;
@@ -109,6 +116,12 @@ interface PaymentResponse {
 }
 /** Order data */
 interface OrderData {
+    currency: Currency;
+    isTest: boolean;
+    pricingMode?: 'DIRECT' | 'FIXED' | 'MARKET' | null;
+    fxRate?: number | null;
+    fxSource?: string | null;
+    fxLockedAt?: number | null;
     tradeId: string;
     orderId: string;
     amount: number;
@@ -152,6 +165,8 @@ interface OrderListResponse {
 }
 /** Webhook payload */
 interface WebhookPayload {
+    currency?: Currency;
+    isTest?: boolean;
     tradeId: string;
     orderId: string;
     amount: number;
@@ -211,10 +226,6 @@ declare class CryptomePay {
     private baseUrl;
     private readonly timeout;
     constructor(config: CryptomePayConfig);
-    /** Switch to sandbox environment */
-    useSandbox(): this;
-    /** Switch to production environment */
-    useProduction(): this;
     /**
      * Create a new payment order
      */
@@ -269,4 +280,4 @@ declare class CryptomePay {
     private transformMerchantResponse;
 }
 
-export { ChainType, type CreatePaymentParams, CryptomePay, type CryptomePayConfig, CryptomePayError, ErrorCode, type ListOrdersParams, type MerchantData, type MerchantResponse, type OrderData, type OrderListData, type OrderListResponse, type OrderResponse, PRODUCTION_URL, type PaymentData, type PaymentResponse, PaymentStatus, SANDBOX_URL, STAGING_URL, VERSION, type WebhookPayload, CryptomePay as default };
+export { ChainType, type CreatePaymentParams, CryptomePay, type CryptomePayConfig, CryptomePayError, type Currency, ErrorCode, type ListOrdersParams, type MerchantData, type MerchantResponse, type OrderData, type OrderListData, type OrderListResponse, type OrderResponse, PRODUCTION_URL, type PaymentData, type PaymentResponse, PaymentStatus, VERSION, type WebhookPayload, CryptomePay as default };
